@@ -12,6 +12,7 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: jest.fn(() => ({})),
   useNavigation: jest.fn(() => ({ dispatch: jest.fn() })),
   useIsFocused: jest.fn(() => true),
+  useSegments: jest.fn(() => ['(tabs)']),
 }));
 // La garde des formulaires : les tests lisent ses arguments et appellent eux-mêmes son rappel.
 jest.mock('expo-router/react-navigation', () => ({ usePreventRemove: jest.fn() }));
