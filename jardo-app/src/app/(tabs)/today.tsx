@@ -17,13 +17,13 @@ import {
   type Water,
 } from '@/components/today';
 import { Button, Empty, ErrorView, Loading, screenStyles, SectionTitle } from '@/components/ui';
-import { SkyWeather } from '@/components/weather';
+import { FrostNote, SkyWeather } from '@/components/weather';
 import { systemClock } from '@/data/clock';
 import { addDays, type DateOnly } from '@/domain/dates';
 import { usePullToRefresh } from '@/lib/refresh';
 import { bySpace, comingThisMonth, dueToday, overdueTasks, skyPhrase, tasksOn, weekDays } from '@/lib/today';
 import { useToday } from '@/lib/use-today';
-import { isSunny, rainNote, todayWeather } from '@/lib/weather';
+import { frostNote, isSunny, rainNote, todayWeather } from '@/lib/weather';
 import { createStyles } from '@/theme';
 
 /**
@@ -48,6 +48,7 @@ export default function TodayScreen() {
   const overdue = overdueTasks(data);
   const coming = comingThisMonth(data, today);
   const weather = forecast && todayWeather(forecast, systemClock);
+  const frost = forecast && frostNote(forecast, systemClock);
 
   return (
     <ScrollView
@@ -62,6 +63,7 @@ export default function TodayScreen() {
       />
       <View style={styles.body}>
         <WeekStrip days={weekDays(data, today)} selected={selected} onSelect={select} forecast={forecast?.days} />
+        {frost && <FrostNote text={frost} />}
         {overdue.length > 0 && <OverdueSection tasks={overdue} row={row} />}
         {selected === today ? (
           <TodayTasks

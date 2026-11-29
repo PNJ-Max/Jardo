@@ -4,6 +4,7 @@ import type { SpaceGroup } from '@/lib/today';
 import {
   describeWeather,
   forecastAge,
+  frostNote,
   isSunny,
   rainNote,
   rainNoteApplies,
@@ -125,5 +126,33 @@ describe("note d'arrosage", () => {
     expect(rainNoteApplies(group('VegetableGarden', ['Pruning', 'Watering']))).toBe(true);
     expect(rainNoteApplies(group('VegetableGarden', ['Pruning']))).toBe(false);
     expect(rainNoteApplies(group('Greenhouse', ['Watering']))).toBe(false);
+  });
+});
+
+describe('note de gel', () => {
+  const afternoon = at('2026-10-30T15:00:00');
+
+  it('annonce le gel de la nuit qui vient, dès 1° sous abri', () => {
+    expect(frostNote(forecast([{}, {}, { min: -2.4 }]), afternoon)).toBe(
+      "Gel possible cette nuit, jusqu'à -2° : protégez les plantes sensibles.",
+    );
+    expect(frostNote(forecast([{}, {}, { min: 1.4 }]), afternoon)).toBe(
+      "Gel possible cette nuit, jusqu'à 1° : protégez les plantes sensibles.",
+    );
+    expect(frostNote(forecast([{}, {}, { min: 1.6 }]), afternoon)).toBeNull();
+  });
+
+  it("compte le minimum du jour jusqu'à midi seulement : il tombe au petit matin", () => {
+    const frostyMorning = forecast([{}, { min: -1 }, {}]);
+    expect(frostNote(frostyMorning, morning)).toBe("Gel possible ce matin, jusqu'à -1° : protégez les plantes sensibles.");
+    expect(frostNote(frostyMorning, afternoon)).toBeNull();
+    expect(frostNote(forecast([{}, { min: -1 }, { min: -3 }]), morning)).toBe(
+      "Gel possible ce matin et cette nuit, jusqu'à -3° : protégez les plantes sensibles.",
+    );
+  });
+
+  it("garde une prévision ancienne, et se tait sur des jours qu'elle ne couvre pas", () => {
+    expect(frostNote(forecast([{}, {}, { min: -2 }], '2026-10-28T20:00:00'), afternoon)).not.toBeNull();
+    expect(frostNote(forecast([{ min: -5 }]), afternoon)).toBeNull();
   });
 });
