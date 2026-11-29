@@ -47,6 +47,7 @@ export default function JournalScreen() {
   });
   const refresh = usePullToRefresh(refetch);
   const filtered = spaceId !== allSpaces || kind !== allKinds;
+  const canNote = spaces.data?.some((space) => !space.isArchived);
 
   if (error) return <ErrorView error={error} onRetry={refetch} />;
 
@@ -60,6 +61,9 @@ export default function JournalScreen() {
       {...refresh}
       ListHeaderComponent={
         <View style={{ gap: spacing.sm }}>
+          {canNote && (
+            <Button title="Noter une intervention" icon="create-outline" onPress={() => router.push('/entry/form')} />
+          )}
           <ChipSelect
             label="Espace"
             scrollable
@@ -97,7 +101,7 @@ export default function JournalScreen() {
         ) : (
           <Empty
             title="Le journal est vide"
-            hint="Les interventions notées depuis la fiche d'un espace, et les tâches faites, s'afficheront ici.">
+            hint="Les interventions notées et les tâches faites s'afficheront ici.">
             <Button title="Ouvrir le jardin" variant="secondary" onPress={() => router.push('/')} />
           </Empty>
         )

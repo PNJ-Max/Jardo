@@ -49,10 +49,28 @@ describe('écran Journal', () => {
     expect(await screen.findByText('Pucerons')).toBeOnTheScreen();
   });
 
+  it('note une intervention sans passer par la fiche d’un espace', async () => {
+    await renderScreen(<JournalScreen />, await gardenWithTwoEntries());
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Noter une intervention' }));
+    expect(router.push).toHaveBeenCalledWith('/entry/form');
+  });
+
+  it("ne propose pas de noter tant qu'aucun espace n'est actif", async () => {
+    const services = await gardenWithTwoEntries();
+    const [potager] = await services.spaces.getAll();
+    await services.spaces.setArchived(potager.id, true);
+    await renderScreen(<JournalScreen />, services);
+
+    expect(await screen.findByText('Pucerons')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Noter une intervention' })).not.toBeOnTheScreen();
+  });
+
   it('renvoie au jardin quand le journal est vide', async () => {
     await renderScreen(<JournalScreen />);
 
     expect(await screen.findByText('Le journal est vide')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Noter une intervention' })).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Ouvrir le jardin' }));
     expect(router.push).toHaveBeenCalledWith('/');
   });
