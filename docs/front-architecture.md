@@ -103,6 +103,8 @@ chaque lecture ; les écrans affichent ce qu'ils renvoient.
 
 - **Du code pur** : ni SQLite, ni React, ni horloge. La date du jour est un paramètre, comme
   `TimeProvider` côté .NET. Les tests (`__tests__/domain/`) sont le portage des tests C#.
+  ESLint le garde (`eslint.config.js`) : `src/domain` n'importe que ses propres fichiers et ne
+  lit pas l'horloge (`new Date()`, `Date.now()`).
 - **Les jours sont des chaînes `YYYY-MM-DD`** (`dates.ts`), comparées telles quelles ; l'arithmétique
   passe par `Date.UTC`, jamais par le fuseau du téléphone.
 - `due-date.ts` : `calculateDueState` (échéance, voyant, jours de retard) ; `wood-pile.ts` :
