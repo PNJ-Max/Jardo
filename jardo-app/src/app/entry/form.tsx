@@ -1,9 +1,17 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
-import { useDefaultHarvestUnit, useDeleteJournalEntry, useJournalEntry, useSaveJournalEntry, useSpace } from '@/api/queries';
+import {
+  useDefaultHarvestUnit,
+  useDeleteJournalEntry,
+  useJournalEntry,
+  useSaveJournalEntry,
+  useSpace,
+  useSpaces,
+} from '@/api/queries';
 import type { Id, JournalEntry, JournalEntryKind, MeasureUnit, Space } from '@/api/types';
 import { FormTarget } from '@/components/form-target';
+import { ZoneSelect } from '@/components/zone-select';
 import {
   fieldError,
   Button,
@@ -34,11 +42,13 @@ type Target = { spaceId: Id; zoneId: Id | null; itemId: Id | null; label: string
  * Noter ou corriger une intervention. La cible vient de l'écran d'où l'on arrive.
  *   /entry/form?spaceId=1&zoneId=2&itemId=7&label=…   → nouvelle intervention
  *   /entry/form?id=30                                  → correction
+ *   /entry/form                                        → nouvelle intervention, espace à choisir
  */
 export default function EntryFormScreen() {
   const params = useLocalSearchParams<{ id?: string; spaceId?: string; zoneId?: string; itemId?: string; label?: string }>();
 
   if (params.id) return <EditEntry id={params.id} />;
+  if (!params.spaceId) return <NewEntryInGarden />;
   return (
     <EntryFormInSpace
       target={{
@@ -57,6 +67,39 @@ function EditEntry({ id }: { id: Id }) {
     return <FormPending title="Corriger l'intervention" error={entry.error} onRetry={entry.refetch} />;
   }
   return <EntryFormInSpace entry={entry.data} target={{ ...entry.data, label: targetLabel(entry.data) }} />;
+}
+
+/** Depuis le journal du jardin : l'espace, puis la zone, se choisissent dans le formulaire. */
+function NewEntryInGarden() {
+  const spaces = useSpaces();
+  const [spaceId, setSpaceId] = useState<Id>();
+  const [zoneId, setZoneId] = useState<Id | null>(null);
+  if (spaces.isPending || spaces.error) {
+    return <FormPending title="Noter une intervention" error={spaces.error} onRetry={spaces.refetch} />;
+  }
+
+  const chosenId = spaceId ?? (spaces.data.length === 1 ? spaces.data[0].id : undefined);
+  return (
+    <EntryForm
+      target={{ spaceId: chosenId ?? '', zoneId, itemId: null, label: '' }}
+      space={spaces.data.find((space) => space.id === chosenId)}
+      defaultUnit="Kilograms"
+      place={
+        <>
+          <ChipSelect
+            label="Espace"
+            options={spaces.data.map((space) => ({ value: space.id, label: space.name }))}
+            value={chosenId}
+            onChange={(id) => {
+              setSpaceId(id);
+              setZoneId(null);
+            }}
+          />
+          {chosenId && <ZoneSelect spaceId={chosenId} value={zoneId} onChange={setZoneId} />}
+        </>
+      }
+    />
+  );
 }
 
 /** Les types d'intervention proposés dépendent du type d'espace. */
@@ -80,15 +123,22 @@ function EntryForm({
   target,
   space,
   defaultUnit,
+  place,
 }: {
   entry?: JournalEntry;
   target: Target;
-  space: Space;
+  /** Absent tant que l'espace reste à choisir dans `place`. */
+  space: Space | undefined;
   defaultUnit: MeasureUnit;
+  /** Le choix de la cible, à la place du rappel d'une cible déjà connue. */
+  place?: ReactNode;
 }) {
   const save = useSaveJournalEntry();
   const remove = useDeleteJournalEntry();
-  const [kind, setKind] = useState<JournalEntryKind | undefined>(entry?.kind);
+  const kinds = space ? entryKindsFor(space.kind) : [];
+  const [chosenKind, setKind] = useState<JournalEntryKind | undefined>(entry?.kind);
+  // Changer d'espace peut retirer le type déjà choisi : le bois n'a pas sa place au potager.
+  const kind = chosenKind && kinds.includes(chosenKind) ? chosenKind : undefined;
   const [date, setDate] = useState(entry?.date ?? today());
   const [note, setNote] = useState(entry?.note ?? '');
   const [quantityText, setQuantityText] = useState(entry?.quantity ? decimalText(entry.quantity) : '');
@@ -98,7 +148,7 @@ function EntryForm({
   const [heightText, setHeightText] = useState(entry?.heightCm ? String(entry.heightCm) : '');
   const [problem, setProblem] = useState(entry?.problem ?? '');
   const [treatment, setTreatment] = useState(entry?.treatment ?? '');
-  const changed = useChanged([kind, date, note, quantityText, harvestUnit, heightText, problem, treatment]);
+  const changed = useChanged([target.spaceId, target.zoneId, kind, date, note, quantityText, harvestUnit, heightText, problem, treatment]);
 
   const isHarvest = kind === 'Harvest';
   const isWood = kind !== undefined && isWoodKind(kind);
@@ -147,14 +197,16 @@ function EntryForm({
       disabled={!canSubmit}
       error={save.error}
       dirty={changed}>
-      {target.label ? <FormTarget label={target.label} /> : null}
-      <ChipSelect
-        label="Intervention"
-        options={entryKindsFor(space.kind).map((value) => ({ value, label: entryKinds[value].label }))}
-        value={kind}
-        onChange={setKind}
-        error={fieldError(save.error, 'kind')}
-      />
+      {place ?? (target.label ? <FormTarget label={target.label} /> : null)}
+      {space && (
+        <ChipSelect
+          label="Intervention"
+          options={kinds.map((value) => ({ value, label: entryKinds[value].label }))}
+          value={kind}
+          onChange={setKind}
+          error={fieldError(save.error, 'kind')}
+        />
+      )}
       <DateField label="Date" noFuture value={date} onChange={setDate} error={fieldError(save.error, 'date')} />
 
       {(isHarvest || isWood) && (

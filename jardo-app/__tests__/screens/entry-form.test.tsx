@@ -68,4 +68,50 @@ describe("formulaire d'intervention", () => {
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     await expect(services.journal.getAll()).resolves.toMatchObject([{ note: 'Au goutte-à-goutte' }]);
   });
+
+  it("depuis le journal du jardin, choisit l'espace et la zone de l'intervention", async () => {
+    const { services, potager } = await setup();
+    const parcelle = await services.zones.create(potager.id, { name: 'Parcelle 1' });
+    await services.spaces.create({ name: 'Bûcher', kind: 'Firewood' });
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
+    await renderScreen(<EntryFormScreen />, services);
+
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Potager' }));
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Parcelle 1' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Arrosage' }));
+    await fireEvent.press(screen.getByRole('button', { name: "Noter l'intervention" }));
+
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    await expect(services.journal.getAll()).resolves.toMatchObject([
+      { kind: 'Watering', spaceId: potager.id, zoneId: parcelle.id, itemId: null },
+    ]);
+  });
+
+  it("oublie un type d'intervention que le nouvel espace n'accepte pas", async () => {
+    const { services } = await setup();
+    const bucher = await services.spaces.create({ name: 'Bûcher', kind: 'Firewood' });
+    await services.zones.create(bucher.id, { name: 'Abri' });
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
+    await renderScreen(<EntryFormScreen />, services);
+
+    expect(await screen.findByRole('radio', { name: 'Potager' })).toBeOnTheScreen();
+    expect(screen.queryByText('Intervention')).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Potager' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Arrosage' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Bûcher' }));
+
+    expect(await screen.findByRole('radio', { name: 'Abri' })).toBeOnTheScreen();
+    expect(screen.queryByRole('radio', { name: 'Arrosage' })).not.toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Apport de bois' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: "Noter l'intervention" })).toBeDisabled();
+  });
+
+  it("prend d'office l'espace unique du jardin", async () => {
+    const { services } = await setup();
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
+    await renderScreen(<EntryFormScreen />, services);
+
+    expect(await screen.findByRole('radio', { name: 'Potager', selected: true })).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Arrosage' })).toBeOnTheScreen();
+  });
 });
