@@ -141,6 +141,37 @@ export function rainNote(forecast: Forecast, clock: Clock): string | null {
   return null;
 }
 
+/**
+ * La prévision donne la température sous abri, à 2 m du sol. Par nuit claire, le sol peut être 2 à
+ * 3 degrés plus froid : une gelée blanche est possible dès 1° annoncé.
+ */
+export const frostThresholdC = 1;
+
+/** Le minimum du jour tombe au petit matin : passé midi, seule la nuit qui vient compte encore. */
+const morningEndsAtHour = 12;
+
+/**
+ * « Gel possible cette nuit, jusqu'à -2° : protégez les plantes sensibles. » Pour tout le jardin :
+ * même la serre froide peut geler. Une prévision ancienne compte encore : mieux vaut une alerte
+ * datée, l'âge s'affiche dans le ciel, qu'un gel sans prévenir.
+ */
+export function frostNote(forecast: Forecast, clock: Clock): string | null {
+  const now = clock();
+  const today = toDateOnly(now);
+  const frostOn = (date: DateOnly) => {
+    const day = forecastDay(forecast, date);
+    return day && degrees(day.min) <= frostThresholdC ? degrees(day.min) : null;
+  };
+  const morning = now.getHours() < morningEndsAtHour ? frostOn(today) : null;
+  const night = frostOn(addDays(today, 1));
+
+  if (morning === null && night === null) return null;
+
+  const when = night === null ? 'ce matin' : morning === null ? 'cette nuit' : 'ce matin et cette nuit';
+  const coldest = Math.min(...[morning, night].filter((value) => value !== null));
+  return `Gel possible ${when}, jusqu'à ${coldest}° : protégez les plantes sensibles.`;
+}
+
 /** La pluie n'entre pas dans la serre : la note ne vaut que pour les arrosages en plein air. */
 export const rainNoteApplies = (group: SpaceGroup) =>
   group.spaceKind !== 'Greenhouse' && group.tasks.some((task) => task.kind === 'Watering');

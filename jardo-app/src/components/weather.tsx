@@ -36,7 +36,20 @@ export function RainNote({ text }: { text: string }) {
   );
 }
 
-const placeDetail = (place: WeatherPlace) => [place.region, place.country].filter(Boolean).join(', ');
+/** Sous la semaine d'Aujourd'hui : le gel annoncé vaut pour tout le jardin, tâches ou non. */
+export function FrostNote({ text }: { text: string }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
+  return (
+    <View style={styles.frostNote}>
+      <Ionicons aria-hidden name="snow-outline" size={20} color={colors.water} />
+      <Text style={styles.frostNoteText}>{text}</Text>
+    </View>
+  );
+}
+
+const placeDetail =(place: WeatherPlace) => [place.region, place.country].filter(Boolean).join(', ');
 
 /** Réglages : la ville de la météo, choisie par son nom. Pas de GPS, aucune permission de localisation. */
 export function WeatherSection() {
@@ -133,12 +146,22 @@ export function WeatherSection() {
   );
 }
 
-const useStyles = createStyles(({ colors, fonts, typography, spacing }) => ({
+const useStyles = createStyles(({ colors, fonts, typography, spacing, radius }) => ({
   sky: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: 2 },
   skyText: { ...typography.body, color: colors.textMuted, flexShrink: 1 },
   age: { fontStyle: 'italic' },
   rainNote: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 14 },
   rainNoteText: { ...typography.caption, color: colors.water, flex: 1 },
+  frostNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: radius.md,
+    backgroundColor: colors.waterTint,
+  },
+  frostNoteText: { ...typography.body, fontFamily: fonts.bodyMedium, color: colors.water, flex: 1 },
   section: { gap: spacing.sm },
   muted: { ...typography.body, color: colors.textMuted },
   error: { ...typography.body, color: colors.danger },

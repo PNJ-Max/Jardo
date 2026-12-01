@@ -80,6 +80,23 @@ describe("écran Aujourd'hui, météo", () => {
     expect(screen.getByText('Serre')).toBeOnTheScreen();
   });
 
+  it("annonce le gel de la nuit pour tout le jardin, même sans rien à faire", async () => {
+    const frosty = days().map((day) => (day.date === addDays(today(), 1) ? { ...day, min: -3 } : day));
+    await keepForecast({ fetchedAt: new Date().toISOString(), days: frosty });
+    await renderScreen(<TodayScreen />);
+
+    expect(await screen.findByText("Gel possible cette nuit, jusqu'à -3° : protégez les plantes sensibles.")).toBeOnTheScreen();
+    expect(screen.getByText("Rien à faire aujourd'hui")).toBeOnTheScreen();
+  });
+
+  it('se tait sur le gel quand les nuits restent au-dessus de 1°', async () => {
+    await keepForecast({ fetchedAt: new Date().toISOString(), days: days() });
+    await renderScreen(<TodayScreen />);
+
+    expect(await screen.findByLabelText(spokenToday)).toBeOnTheScreen();
+    expect(screen.queryByText(/^Gel possible/)).not.toBeOnTheScreen();
+  });
+
   it("hors ligne, garde la prévision d'hier en disant sa date, sans note d'arrosage", async () => {
     const services = await createTestServices();
     await addWaterings(services);
