@@ -49,7 +49,7 @@ export function FrostNote({ text }: { text: string }) {
   );
 }
 
-const placeDetail =(place: WeatherPlace) => [place.region, place.country].filter(Boolean).join(', ');
+const placeDetail = (place: WeatherPlace) => [place.region, place.country].filter(Boolean).join(', ');
 
 /** Réglages : la ville de la météo, choisie par son nom. Pas de GPS, aucune permission de localisation. */
 export function WeatherSection() {
