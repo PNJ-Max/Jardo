@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useSegments } from 'expo-router';
+import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,8 +8,33 @@ import { createStyles } from '@/theme';
 
 const undoDelayMs = 5000;
 
-/** Au-dessus de la barre d'onglets, qui mesure 49 points hors marge de sécurité. */
+/**
+ * Le lecteur d'écran lit le message, puis il faut glisser jusqu'à « Annuler » et toucher deux fois :
+ * 5 secondes n'y suffisent pas. 20 secondes, c'est le délai que les WCAG (2.2.1) jugent raisonnable
+ * pour prolonger une action limitée dans le temps.
+ */
+const screenReaderUndoDelayMs = 20000;
+
+/** La barre d'onglets mesure 49 points hors marge de sécurité. */
 const tabBarHeight = 49;
+
+function useUndoDelay() {
+  const [screenReader, setScreenReader] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    AccessibilityInfo.isScreenReaderEnabled()
+      .then((enabled) => active && setScreenReader(enabled))
+      .catch(() => {});
+    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', setScreenReader);
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+
+  return screenReader ? screenReaderUndoDelayMs : undoDelayMs;
+}
 
 type Undo = {
   message: string;
@@ -27,6 +53,9 @@ const ShowUndoContext = createContext<(undo: Undo) => void>(() => {});
 export function UndoProvider({ children }: { children: ReactNode }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const delay = useUndoDelay();
+  // Hors des onglets (fiche, réglages), rien ne couvre le bas de l'écran.
+  const aboveTabs = useSegments()[0] === '(tabs)';
   const [current, setCurrent] = useState<(Undo & { key: number }) | null>(null);
   const show = useCallback(
     (undo: Undo) => setCurrent((previous) => ({ ...undo, key: (previous?.key ?? 0) + 1 })),
@@ -35,9 +64,9 @@ export function UndoProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!current) return;
-    const timer = setTimeout(() => setCurrent(null), undoDelayMs);
+    const timer = setTimeout(() => setCurrent(null), delay);
     return () => clearTimeout(timer);
-  }, [current]);
+  }, [current, delay]);
 
   const close = (then?: () => void) => {
     then?.();
@@ -53,7 +82,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
           key={current.key}
           entering={FadeInDown.duration(300)}
           accessibilityLiveRegion="polite"
-          style={[styles.bar, { bottom: insets.bottom + tabBarHeight + 8 }]}>
+          style={[styles.bar, { bottom: insets.bottom + (aboveTabs ? tabBarHeight : 0) + 8 }]}>
           <Text style={styles.message} numberOfLines={2}>
             {current.message}
           </Text>
