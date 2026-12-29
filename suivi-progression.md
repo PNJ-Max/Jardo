@@ -10,14 +10,16 @@ une app Expo dont les données vivent sur le téléphone, sans serveur. On y org
 le jardin ; le rappel d'arrosage est le premier service parmi d'autres. Objectif : une vraie
 app, publiable un jour sur le Play Store. Voir la [vision produit](docs/vision-produit.md).
 
-## Où on en est (01/12/2026)
+## Où on en est (29/12/2026)
+
+**Seuil de gel confirmé (29/12/2026).** Maxime garde 1 °C toute l'année : la note de gel reste telle
+quelle, même si elle s'affiche presque tous les jours en plein hiver.
 
 **Améliorations de la revue de Fable (01/12/2026).** Les quatre qui ne demandaient pas de décision :
 - « Noter une intervention » depuis l'onglet Journal : l'espace, puis la zone, se choisissent dans le
   formulaire (#92) ;
 - une note de gel sur Aujourd'hui, dès 1 °C annoncé, ce matin ou cette nuit, pour tout le jardin et
-  seulement avec une ville choisie (#93). **Seuil à confirmer** : en plein hiver, la note s'affichera
-  presque tous les jours ;
+  seulement avec une ville choisie (#93) ;
 - « Annuler » reste 20 secondes quand le lecteur d'écran est actif, et se pose au bas de l'écran hors
   des onglets (#94) ;
 - une règle ESLint garde `src/domain` pur : il n'importe que ses propres fichiers et ne lit pas
@@ -831,10 +833,6 @@ Les testeurs sont des proches : ils reçoivent l'APK par lien, sans compte Play 
 - Selon les retours : photos, récoltes chiffrées, grille de plantation, foyer partagé, iOS.
 
 ## À décider
-
-- **Le seuil de la note de gel** : 1 °C, car la prévision donne la température à 2 m du sol, et une
-  gelée blanche est possible dès 1° annoncé. 0° serait moins bavard mais raterait ces gelées, 2°
-  préviendrait plus souvent. Option : ne l'afficher qu'au printemps et à l'automne.
 
 - **Quel modèle payant ?** Maxime veut gagner de l'argent si l'app marche, par exemple une version
   gratuite limitée et une version premium. Le modèle se choisira après les retours des testeurs.
